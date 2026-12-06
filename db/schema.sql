@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS diet_checks (week_start date NOT NULL, section text NOT NULL CHECK (section IN ('meals','shopping','batch')), item text NOT NULL CHECK (length(item) <= 32), checked boolean NOT NULL DEFAULT true, updated_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (week_start,section,item), CHECK (extract(isodow from week_start)=1));
