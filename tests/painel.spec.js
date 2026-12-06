@@ -56,7 +56,8 @@ test("sessão, refeições, compras e preparos por semana", async ({
   });
   const reopened = await browser.newContext({
     storageState: state,
-    baseURL: "http://127.0.0.1:4173",
+    ignoreHTTPSErrors: true,
+    baseURL: "https://127.0.0.1:4173",
   });
   const fresh = await reopened.newPage();
   await fresh.goto("/");
@@ -90,4 +91,29 @@ test("rota protegida e inicialização recuperável", async ({
   await page.unroute("**/api/state*");
   await page.getByText("Tentar novamente").click();
   await expect(page.locator("#key")).toBeVisible();
+});
+
+test("reproduz a falha de sintaxe na versão de referência", async ({
+  page,
+}) => {
+  const html = require("node:child_process").execFileSync(
+    "git",
+    ["show", "a9e6c946f65d794948f9ddcbcca4e350a80d25c2:public/index.html"],
+    { encoding: "utf8" },
+  );
+  await page.route("**/baseline", (route) =>
+    route.fulfill({ contentType: "text/html", body: html }),
+  );
+  const failure = page.waitForEvent("pageerror");
+  await page.goto("/baseline");
+  expect((await failure).name).toBe("SyntaxError");
+  await expect(page.locator("#app")).toHaveText("Carregando seu painel…");
+});
+
+test("requisição pendente permite nova tentativa", async ({ page }) => {
+  await page.clock.install();
+  await page.route("**/api/state*", () => {});
+  await page.goto("/");
+  await page.clock.fastForward(12500);
+  await expect(page.getByText("Tentar novamente")).toBeVisible();
 });

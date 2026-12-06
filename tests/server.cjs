@@ -1,9 +1,33 @@
-const http = require("node:http");
+const https = require("node:https");
 const fs = require("node:fs");
 const path = require("node:path");
 const handler = require("../api/state");
-http
-  .createServer(async (req, res) => {
+const tmp = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "diet-tls-"));
+const key = path.join(tmp, "key.pem"),
+  cert = path.join(tmp, "cert.pem");
+require("node:child_process").execFileSync(
+  "openssl",
+  [
+    "req",
+    "-x509",
+    "-newkey",
+    "rsa:2048",
+    "-nodes",
+    "-days",
+    "1",
+    "-subj",
+    "/CN=localhost",
+    "-keyout",
+    key,
+    "-out",
+    cert,
+  ],
+  { stdio: "ignore" },
+);
+const tls = { key: fs.readFileSync(key), cert: fs.readFileSync(cert) };
+fs.rmSync(tmp, { recursive: true });
+https
+  .createServer(tls, async (req, res) => {
     const url = new URL(req.url, "http://localhost");
     if (url.pathname === "/api/state") {
       req.query = Object.fromEntries(url.searchParams);

@@ -3,7 +3,8 @@ module.exports = defineConfig({
   testDir: "tests",
   workers: 1,
   use: {
-    baseURL: "http://127.0.0.1:4173",
+    ignoreHTTPSErrors: true,
+    baseURL: "https://127.0.0.1:4173",
     viewport: { width: 390, height: 844 },
   },
   projects: [
@@ -16,5 +17,9 @@ module.exports = defineConfig({
     },
     { name: "webkit", use: { browserName: "webkit" } },
   ],
-  webServer: { command: "node tests/server.cjs", url: "http://127.0.0.1:4173" },
+  webServer: {
+    ignoreHTTPSErrors: true,
+    command: "node tests/server.cjs",
+    url: "https://127.0.0.1:4173",
+  },
 });
