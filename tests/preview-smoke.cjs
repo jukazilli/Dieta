@@ -11,7 +11,11 @@ async function smoke() {
     return fetch(url, {
       method: body ? "POST" : "GET",
       redirect: "error",
-      headers: { "Content-Type": "application/json", cookie },
+      headers: {
+        "Content-Type": "application/json",
+        cookie,
+        "x-vercel-protection-bypass": process.env.DIET_SMOKE_PROTECTION,
+      },
       body: body ? JSON.stringify(body) : undefined,
       signal: AbortSignal.timeout(15000),
     });
