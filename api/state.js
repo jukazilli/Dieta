@@ -1,7 +1,12 @@
 const { Pool } = require("pg");
 const crypto = require("node:crypto");
 let pool;
-const key = () => process.env.DIET_ACCESS_KEY;
+const preview = process.env.VERCEL_ENV === "preview";
+const key = () =>
+  preview ? process.env.DIET_PREVIEW_ACCESS_KEY : process.env.DIET_ACCESS_KEY;
+const databaseUrl = preview
+  ? process.env.DIET_PREVIEW_DATABASE_URL
+  : process.env.DATABASE_URL;
 function eq(a, b) {
   const x = Buffer.from(String(a || "")),
     y = Buffer.from(String(b || ""));
@@ -37,10 +42,10 @@ module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Content-Type-Options", "nosniff");
   try {
-    if (!key() || !process.env.DATABASE_URL)
+    if (!key() || !databaseUrl)
       return res.status(503).json({ error: "Configuração indisponível" });
     pool ||= new Pool({
-      connectionString: process.env.DATABASE_URL,
+      connectionString: databaseUrl,
       max: 2,
       idleTimeoutMillis: 10000,
       connectionTimeoutMillis: 5000,
