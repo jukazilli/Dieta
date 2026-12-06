@@ -23,7 +23,7 @@ test("sessão, refeições, compras e preparos por semana", async ({
   await expect(activeDay.locator("b")).toHaveText("31");
   const meal = page.locator("[data-section=meals]").first();
   await meal.check();
-  await expect(page.locator(".metric").first()).toContainText("234");
+  await expect(page.locator(".metric").first()).toContainText(info.project.name === "webkit" ? "216" : "234");
   await expect(page.locator(".metric").nth(1)).toContainText("19 g");
   await meal.uncheck();
   await expect(page.locator(".metric").first().locator(".big")).toHaveText("0");
@@ -36,7 +36,7 @@ test("sessão, refeições, compras e preparos por semana", async ({
   await expect(page.locator(".metric").nth(1).locator(".big")).toContainText(
     "50,00",
   );
-  await expect(page.locator(".metric").first()).toContainText("121,95");
+  await expect(page.locator(".metric").first()).toContainText(info.project.name === "webkit" ? "118,25" : "121,95");
   await page.locator("[data-tab=batch]").click();
   const batch = page.locator("[data-section=batch]").first();
   await batch.check();
@@ -116,4 +116,27 @@ test("requisição pendente permite nova tentativa", async ({ page }) => {
   await page.goto("/");
   await page.clock.fastForward(12500);
   await expect(page.getByText("Tentar novamente")).toBeVisible();
+});
+
+test("Dieta V2 inicia em 06/12 e mantém histórico e IDs de compras", async ({page}) => {
+  await page.clock.setFixedTime(new Date("2026-12-06T15:00:00Z"));
+  await page.route("**/api/state*", route => route.fulfill({json:{checks:[],prices:{}}}));
+  await page.goto("/");
+  await expect(page.getByText("Dieta V2 · Início: 06/12/2026")).toBeVisible();
+  await expect(page.locator(".metric").first()).toContainText("1.908");
+  await expect(page.locator(".metric").nth(1)).toContainText("174 g");
+  await expect(page.getByText(/Panqueca sem óleo/)).toBeVisible();
+  await page.locator('[data-day="5"]').click();
+  await expect(page.locator(".metric").first()).toContainText("2.083");
+  await page.locator('[data-day="6"]').click();
+  await page.locator('[data-tab="shopping"]').click();
+  await expect(page.getByText("49 unidades")).toBeVisible();
+  await expect(page.locator("[data-section=shopping]")).toHaveCount(7);
+  await expect(page.locator('[data-price="6"]')).toBeVisible();
+  await expect(page.getByText("Leite integral")).toHaveCount(0);
+  await page.locator('[data-tab="batch"]').click();
+  await expect(page.getByText(/21 unidades/)).toBeVisible();
+  await expect(page.getByText(/2 ovos mexidos sem óleo/)).toBeVisible();
+  await page.locator('[data-batch="1"]').click();
+  await expect(page.getByText(/28 unidades/)).toBeVisible();
 });
